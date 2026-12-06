@@ -2,26 +2,27 @@
 
 ## Overview
 
-The React front end. A Create React App 5 app on React 18, with Clerk handling sign in and the server handling everything else. Pages read from hooks, hooks read from actions, and actions are the only place that calls `fetch`. There is no test file in this package yet.
+The React front end. A Create React App 5 app on React 18, with Clerk handling sign in and the server handling everything else. Pages read from hooks, hooks read from actions, and actions are the only place that calls `fetch`. A small number of component, page, and utility tests exist under `src/`.
 
 ## Key files
 
 | File | Owns |
 |---|---|
 | `src/index.js` | Mounts `ClerkProvider`, `App`, and the toast container |
-| `src/App.js` | The only route table. `/` and `/t/:token` are public, `/dashboard/*` sits inside `<Show when="signed-in">` |
+| `src/App.js` | The only route table. `/`, `/f/:publicId`, and `/t/:token` are public, `/dashboard/*` sits inside `<Show when="signed-in">` |
 | `src/lib/constants.js` | `API_BASE_URL` and the option lists for status, priority, and type |
 | `src/lib/utils.js` | `cn()`, the clsx plus tailwind merge helper every component uses |
+| `src/lib/error-message.js` | Maps thrown/fetch errors to user facing messages |
 | `src/components/ui/index.js` | The barrel for the hand rolled component kit |
 | `src/components/dashboard/dashboard-shell.jsx` | The nested layout, with the `Outlet` |
 | `src/components/dashboard/dashboard-sidebar.jsx` | `NAV_ITEMS`. Adding a page means adding an entry here |
-| `src/hooks/use-tickets.js` | The one ticket data hook. Holds the priority grouped response as it comes back, with a request key guard against out of order responses |
-| `src/hooks/use-knowledge-articles.js` | The knowledge base hook. Lists org articles and owns the upload state, same request key guard |
-| `src/hooks/use-channels.js` | The channels hook. Lists org channels, and owns connect, rotate, and test send alongside the CRUD calls |
+| `src/hooks/use-tickets.js` | The ticket data hook. Holds the priority grouped response as it comes back, with a request key guard against out of order responses |
 | `src/hooks/use-customer-ticket.js` | The public customer page hook. Loads one token scoped ticket and owns reply state |
-| `src/pages/settings.jsx` | Organization settings. Admin only, and its Knowledge base tab is the only section so far |
+| `src/pages/settings.jsx` | Placeholder settings page right now |
+| `src/pages/forms.jsx` | Org form management page for creating and managing public ticket forms |
+| `src/pages/public-form.jsx` | The public form page at `/f/:publicId` for ticket submission |
 | `src/pages/customer-ticket.jsx` | The public customer page at `/t/:token`. Adds its no index tag and hides reply on closed tickets |
-| `src/actions/*.js` | One file per API call. The only files that call `fetch`. Customer calls live in `get-customer-ticket.js`, `post-customer-reply.js`, and `revoke-customer-links.js` |
+| `src/actions/*.js` | One file per API call. The only files that call `fetch`. Customer calls live in `get-customer-ticket.js`, `post-customer-reply.js`, and `revoke-customer-links.js`; form calls live in `get-all-forms.js`, `create-form.js`, `update-form.js`, `delete-form.js`, `get-public-form.js`, and `submit-ticket-form.js` |
 | `src/components/customer/*` | The customer ticket view, reply form and invalid link screen |
 | `src/components/landing/*` | The public marketing page, all of it static |
 
@@ -30,7 +31,7 @@ The React front end. A Create React App 5 app on React 18, with Clerk handling s
 ```bash
 npm start     # react-scripts start, port 3000
 npm run build
-npm test       # Jest, in watch mode, and there is nothing to run
+npm test       # Jest in watch mode
 ```
 
 ## Conventions
@@ -50,8 +51,7 @@ npm test       # Jest, in watch mode, and there is nothing to run
 ## Gotchas
 
 - **`REACT_APP_API_BASE_URL` falls back to a live production host.** `src/lib/constants.js` defaults it to a Railway URL, so forgetting the variable sends a development Clerk token to a real deployment. Set it in `client/.env.local`; the root README does not mention it.
-- **Client actions throw away the server's error message.** They do `if (!response.ok) throw new Error("Failed to ...")` and never read the body, so `ApiError` details and zod issues never reach the user. Generic toasts are the reason. `actions/upload-knowledge-document.js` and `actions/channels.js` are the exceptions, both read `body.error` because every rejection they can hit is user actionable. Follow them for anything with a message worth showing.
-- **A Telegram bot is added by pasting a token, never by typing a username.** The server asks Telegram who the bot is, so `createChannel` takes `{ channel: 'TELEGRAM', botToken }` for Telegram and `{ channel: 'EMAIL', identifier }` for email. The channels form switches its input on the type select, and `channels-tab.jsx` holds that branch.
+- **Client actions throw away the server's error message.** They do `if (!response.ok) throw new Error("Failed to ...")` and never read the body, so `ApiError` details and zod issues never reach the user. Generic toasts are the reason. `actions/submit-ticket-form.js` is an exception that reads `body.error` because that message is user actionable. Follow that pattern for anything with a message worth showing.
 - **axios is installed and never used.** Do not reach for it in a new action.
 - **The client is ESM `import` only,** while the server is CommonJS. The root rule against mixing them is the thing to watch here.
 - **A `.dark` block and a Tailwind `darkMode: ["class"]` setting exist, but no toggle is wired.** Do not assume dark mode is reachable.
@@ -59,8 +59,7 @@ npm test       # Jest, in watch mode, and there is nothing to run
 - **`REACT_APP_CLERK_AFTER_SIGN_OUT_URL` is set but unread.** `src/index.js` hardcodes `/dashboard` as the sign in and fallback redirect.
 - **`client/audit.json` is a committed `npm audit` dump,** so an audit run will dirty the tree. `client/build/` exists on disk but is gitignored, so leave it alone and do not commit it.
 - `class-variance-authority`, `bootstrap`, `react-bootstrap`, and `uuid` are also installed and unused.
-- **The multipart upload action must not set `Content-Type`.** `POST /api/kb/upload` is the only non JSON body here, and the server runs multer with `fields: 0`, so the form data may carry the `file` entry and nothing else. The browser has to set the boundary itself.
-- **There is no test file anywhere in `client/src`.** The knowledge base has a page, actions, a hook, and a drop zone, and still no test.
+- **There are a few tests in `client/src`, but coverage is still thin.** Most of the app still has no tests.
 
 ## Agent skills
 

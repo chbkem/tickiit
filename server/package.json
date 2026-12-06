@@ -20,13 +20,10 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@ai-sdk/google": "^4.0.74",
     "@clerk/express": "^2.1.66",
-    "@huggingface/transformers": "^3.8.1",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "ai": "^7.0.105",
-    "altcha-lib": "^2.8.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",

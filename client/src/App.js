@@ -2,8 +2,6 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Show, RedirectToSignIn } from '@clerk/react'
 import Landing from './pages/landing';
 import Dashboard from './pages/dashboard';
-import CreateTicket from './pages/create-ticket';
-import EditTicket from './pages/edit-ticket';
 import Tickets from './pages/tickets';
 import Forms from './pages/forms';
 import PublicForm from './pages/public-form';
@@ -22,8 +20,6 @@ function App() {
           <Route path='/t/:token' element={<CustomerTicket />} />
           <Route path='/dashboard' element={<DashboardShell />}>
             <Route index element={<Dashboard />} />
-            <Route path='create-ticket' element={<CreateTicket />} />
-            <Route path='edit-ticket/:id' element={<EditTicket />} />
             <Route path='tickets' element={<Tickets />} />
             <Route path='forms' element={<Forms />} />
             <Route path='notifications' element={<Notifications />} />
