@@ -15,10 +15,12 @@ import {
   TableHeader,
   TableRow,
   ViewState,
+  useAlertDialog,
 } from '../ui';
 import { TicketListSkeleton } from '../skeletons';
 import { LuClock, LuPlus, LuRefreshCw, LuTicket, LuTrash } from 'react-icons/lu';
 import { deleteTicket } from '../../actions/delete-ticket';
+import { batchDeleteTickets } from '../../actions/batch-delete-tickets';
 import { PRIORITY_OPTIONS, TICKET_TYPE_OPTIONS } from '../../lib/constants';
 import { friendlyError } from '../../lib/error-message';
 import { formatTicketDateTime } from '../../lib/format-date';
@@ -39,11 +41,13 @@ const CATEGORY_ORDER = { urgent: 0, high: 1, medium: 2, low: 3 };
 const TicketList = ({ tickets, loading, error, onRetry, onOpenCreate, onTicketDeleted }) => {
   const { orgId, getToken } = useAuth();
   const { resolvePerson } = usePersonResolver();
+  const confirm = useAlertDialog();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [deletingIds, setDeletingIds] = useState(new Set());
+  const [batchDeleting, setBatchDeleting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filterPending, startFilterTransition] = useTransition();
 
@@ -135,7 +139,12 @@ const TicketList = ({ tickets, loading, error, onRetry, onOpenCreate, onTicketDe
 
   const handleDeleteTicket = async (ticketId, event) => {
     event.stopPropagation();
-    const confirmed = window.confirm('Are you sure you want to delete this ticket? This action cannot be undone.');
+    const confirmed = await confirm({
+      title: 'Delete this ticket?',
+      description: 'This action cannot be undone.',
+      confirmLabel: 'Delete ticket',
+      confirmVariant: 'destructive',
+    });
     if (!confirmed) return;
     setDeletingIds((prev) => new Set(prev).add(ticketId));
     try {
@@ -157,6 +166,37 @@ const TicketList = ({ tickets, loading, error, onRetry, onOpenCreate, onTicketDe
         next.delete(ticketId);
         return next;
       });
+    }
+  };
+
+  const handleBatchDelete = async () => {
+    const ids = filteredIds.filter((id) => selectedIds.has(id));
+    if (ids.length === 0) return;
+
+    const confirmed = await confirm({
+      title: `Delete ${ids.length} selected ${ids.length === 1 ? 'ticket' : 'tickets'}?`,
+      description: 'This action cannot be undone.',
+      confirmLabel: `Delete ${ids.length === 1 ? 'ticket' : 'tickets'}`,
+      confirmVariant: 'destructive',
+    });
+    if (!confirmed) return;
+
+    setBatchDeleting(true);
+    try {
+      const token = await getToken();
+      const result = await batchDeleteTickets(ids, token);
+      toast.success(result.message || `${ids.length} tickets deleted`);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        ids.forEach((id) => next.delete(id));
+        return next;
+      });
+      onTicketDeleted?.(ids);
+    } catch (err) {
+      console.error(err);
+      toast.error(friendlyError(err, 'Failed to delete tickets'));
+    } finally {
+      setBatchDeleting(false);
     }
   };
 
@@ -202,7 +242,17 @@ const TicketList = ({ tickets, loading, error, onRetry, onOpenCreate, onTicketDe
         {selectedIds.size > 0 && (
           <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
             <span>{selectedIds.size} selected</span>
-            <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              onClick={handleBatchDelete}
+              loading={batchDeleting}
+            >
+              <LuTrash className="h-4 w-4" />
+              Delete selected
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())} disabled={batchDeleting}>
               Clear selection
             </Button>
           </div>

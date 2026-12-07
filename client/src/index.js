@@ -4,6 +4,7 @@ import { ClerkProvider } from '@clerk/react';
 import { Toaster } from 'react-hot-toast';
 import './index.css';
 import App from './App';
+import { AlertDialogProvider } from './components/ui';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
@@ -26,17 +27,19 @@ root.render(
         },
       }}
     >
-      <App />
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 5000,
-          style: {
-            borderRadius: '0.5rem',
-            fontSize: '0.875rem',
-          },
-        }}
-      />
+      <AlertDialogProvider>
+        <App />
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 5000,
+            style: {
+              borderRadius: '0.5rem',
+              fontSize: '0.875rem',
+            },
+          }}
+        />
+      </AlertDialogProvider>
     </ClerkProvider>
   </React.StrictMode>
 );

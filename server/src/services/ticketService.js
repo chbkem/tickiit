@@ -47,6 +47,21 @@ const updateTicket = (id, data) =>
 
 const deleteTicket = (id) => prisma.ticket.delete({ where: { id } });
 
+const findTicketsByIds = (ids) =>
+  prisma.ticket.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      ticketNumber: true,
+      orgId: true,
+      requesterId: true,
+      assigneeId: true,
+    },
+  });
+
+const deleteTicketsByIds = (ids) =>
+  prisma.ticket.deleteMany({ where: { id: { in: ids } } });
+
 module.exports = {
   listTickets,
   findTicketById,
@@ -54,4 +69,6 @@ module.exports = {
   applyLifecycleTimestamps,
   updateTicket,
   deleteTicket,
+  findTicketsByIds,
+  deleteTicketsByIds,
 };

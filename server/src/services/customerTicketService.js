@@ -14,6 +14,9 @@ const { DEFAULT_ORG_NAME } = require("../constants/organization");
 
 const CUSTOMER_VISIBLE = ["PUBLIC", "CUSTOMER"];
 const REPLYABLE_STATUSES = ["OPEN", "IN_PROGRESS", "ON_HOLD"];
+const CUSTOMER_AUTHOR_PREFIX = "customer:";
+const STAFF_AUTHOR_NAME = "Support team";
+const CUSTOMER_FALLBACK_NAME = "Customer";
 
 const resolveDeps = ({ db = prisma, crypto: cryptoImpl, now, env } = {}) => ({
   db,
@@ -52,6 +55,22 @@ const resolveTicketOrgName = async (ticket, options = {}) => {
   return form?.orgName || DEFAULT_ORG_NAME;
 };
 
+const isCustomerAuthor = (authorId) =>
+  String(authorId || "").startsWith(CUSTOMER_AUTHOR_PREFIX);
+
+const serializeComment = (comment, ticket) => {
+  const customer = isCustomerAuthor(comment.authorId);
+  return {
+    id: comment.id,
+    authorName: customer
+      ? ticket.requesterName || CUSTOMER_FALLBACK_NAME
+      : STAFF_AUTHOR_NAME,
+    isCustomer: customer,
+    body: comment.body,
+    createdAt: comment.createdAt,
+  };
+};
+
 const serializeTicket = (ticket, orgName) => ({
   ticketNumber: ticket.ticketNumber,
   subject: ticket.subject,
@@ -63,12 +82,7 @@ const serializeTicket = (ticket, orgName) => ({
   updatedAt: ticket.updatedAt,
   orgName,
   requesterName: ticket.requesterName,
-  comments: (ticket.comments || []).map((comment) => ({
-    id: comment.id,
-    authorId: comment.authorId,
-    body: comment.body,
-    createdAt: comment.createdAt,
-  })),
+  comments: (ticket.comments || []).map((comment) => serializeComment(comment, ticket)),
 });
 
 const getCustomerTicket = async (raw, options = {}) => {
@@ -119,7 +133,7 @@ const createCustomerReply = async (raw, body, options = {}) => {
     where: { id: tokenRow.id },
     data: { lastUsedAt: currentDate(tokenDeps) },
   });
-  return comment;
+  return serializeComment(comment, ticket);
 };
 
 const revokeCustomerLinks = async (ticketId, options = {}) => {

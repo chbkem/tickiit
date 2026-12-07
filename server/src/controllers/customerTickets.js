@@ -22,7 +22,6 @@ exports.postCustomerReply = asyncHandler(async (req, res) => {
 
   logger.info("Customer reply created", {
     commentId: comment.id,
-    ticketId: comment.ticketId,
   });
   res.status(201).json(comment);
 });

@@ -1,6 +1,6 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
-const { sendFreshCustomerLink } = require("./customerLinkMailer");
+const { sendFreshCustomerLink, sendSubmissionConfirmation } = require("./customerLinkMailer");
 
 const ticket = { id: "ticket-1", ticketNumber: "#0001", subject: "Help" };
 
@@ -50,5 +50,46 @@ describe("sendFreshCustomerLink", () => {
     );
 
     assert.equal(result.sent, false);
+  });
+});
+
+describe("sendSubmissionConfirmation", () => {
+  test("issues a token and sends the combined submission email", async () => {
+    let issuedArgs;
+    let sentArgs;
+    const result = await sendSubmissionConfirmation(
+      { ticket, to: "ada@example.com", name: "Ada", orgName: "Acme Support" },
+      {
+        issue: async (args) => {
+          issuedArgs = args;
+          return { url: "https://support.example.com/t/raw-token", hashPrefix: "abc123" };
+        },
+        send: async (args) => {
+          sentArgs = args;
+          return true;
+        },
+      },
+    );
+
+    assert.deepEqual(issuedArgs, { ticketId: "ticket-1" });
+    assert.equal(result.sent, true);
+    assert.equal(sentArgs.url, "https://support.example.com/t/raw-token");
+    assert.equal(sentArgs.to, "ada@example.com");
+    assert.equal(sentArgs.name, "Ada");
+    assert.equal(sentArgs.orgName, "Acme Support");
+  });
+
+  test("a send failure is swallowed so the submission still succeeds", async () => {
+    const result = await sendSubmissionConfirmation(
+      { ticket, to: "ada@example.com", name: "Ada" },
+      {
+        issue: async () => ({ url: "https://support.example.com/t/raw-token", hashPrefix: "abc123" }),
+        send: async () => {
+          throw new Error("SMTP timeout");
+        },
+      },
+    );
+
+    assert.deepEqual(result, { sent: false, hashPrefix: null });
   });
 });

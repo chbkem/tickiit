@@ -94,6 +94,19 @@ describe("customerTicketService", () => {
     const view = await service.getCustomerTicket(raw, { ...deps(), db });
     assert.deepEqual(findArgs.include.comments.where.visibility.in, ["PUBLIC", "CUSTOMER"]);
     assert.deepEqual(view.comments.map((item) => item.id), ["c-1", "c-3"]);
+    assert.deepEqual(
+      view.comments.map((item) => item.authorName),
+      ["Support team", "Ada"],
+    );
+    assert.deepEqual(
+      view.comments.map((item) => item.isCustomer),
+      [false, true],
+    );
+    assert.equal(
+      view.comments.every((item) => !("authorId" in item)),
+      true,
+      "raw author ids must not be exposed in the customer view",
+    );
     assert.equal(view.orgName, "Acme Support");
     assert.equal(view.ticketNumber, "#0007");
   });
@@ -140,6 +153,9 @@ describe("customerTicketService", () => {
     assert.equal(createArgs.authorId, "customer:key-1");
     assert.equal(createArgs.body, "More detail");
     assert.equal(comment.id, "c-new");
+    assert.equal(comment.authorName, "Ada");
+    assert.equal(comment.isCustomer, true);
+    assert.equal("authorId" in comment, false);
     assert.equal(updateArgs.data.updatedAt.getTime(), NOW);
   });
 

@@ -24,8 +24,8 @@ const titleCase = (value) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 
-const displayAuthor = (authorId) =>
-  String(authorId || '').startsWith('customer:') ? 'You' : authorId || 'Support team';
+const displayAuthor = (comment) =>
+  comment.isCustomer ? 'You' : comment.authorName || 'Support team';
 
 const CustomerTicketView = ({ ticket }) => (
   <div className="space-y-4">
@@ -86,7 +86,7 @@ const CustomerTicketView = ({ ticket }) => (
         ) : (
           <ul className="space-y-4">
             {ticket.comments.map((comment, index) => {
-              const isCustomer = String(comment.authorId || '').startsWith('customer:');
+              const isCustomer = Boolean(comment.isCustomer);
               return (
                 <li
                   key={comment.id || index}
@@ -95,7 +95,7 @@ const CustomerTicketView = ({ ticket }) => (
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-foreground">
-                        {displayAuthor(comment.authorId)}
+                        {displayAuthor(comment)}
                       </span>
                       {isCustomer && <Badge variant="secondary">Your reply</Badge>}
                     </div>

@@ -238,3 +238,42 @@ exports.deleteTicket = asyncHandler(async (req, res) => {
 
   res.json({ message: "Ticket deleted successfully.", id: existing.id });
 });
+
+exports.batchDeleteTickets = asyncHandler(async (req, res) => {
+  const { userId, orgId, orgRole } = getAuth(req);
+  const ids = [...new Set(req.body.ids)];
+
+  const tickets = await ticketService.findTicketsByIds(ids);
+  if (tickets.length !== ids.length) {
+    throw new ApiError(404, "One or more tickets were not found.");
+  }
+
+  for (const ticket of tickets) {
+    assertCanAccessTicket(ticket, { userId, orgId });
+  }
+
+  const orgIds = [...new Set(tickets.map((ticket) => ticket.orgId).filter(Boolean))];
+  for (const ticketOrgId of orgIds) {
+    await assertUserIsAdminInOrganization({
+      userId,
+      orgId: ticketOrgId,
+      sessionOrgId: orgId,
+      sessionOrgRole: orgRole,
+    });
+  }
+
+  const result = await ticketService.deleteTicketsByIds(ids);
+
+  logger.info("Tickets batch deleted", {
+    ticketIds: ids,
+    count: result.count,
+    actorId: userId,
+    orgId,
+  });
+
+  res.json({
+    message: `${result.count} ticket${result.count === 1 ? "" : "s"} deleted successfully.`,
+    ids,
+    count: result.count,
+  });
+});

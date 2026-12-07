@@ -38,17 +38,20 @@ const Tickets = () => {
   }, [setTickets]);
 
   const handleTicketDeleted = useCallback(
-    (ticketId) => {
+    (ticketIdOrIds) => {
+      const ids = Array.isArray(ticketIdOrIds) ? ticketIdOrIds : [ticketIdOrIds];
+      const idSet = new Set(ids);
       setTickets((prev) => {
         const next = {};
         for (const [key, group] of Object.entries(prev)) {
-          next[key] = Array.isArray(group) ? group.filter((t) => t.id !== ticketId) : group;
+          next[key] = Array.isArray(group) ? group.filter((t) => !idSet.has(t.id)) : group;
         }
         return next;
       });
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
-        if (next.get('ticketId') === ticketId) {
+        const activeId = next.get('ticketId');
+        if (activeId && idSet.has(activeId)) {
           next.delete('ticketId');
         }
         return next;

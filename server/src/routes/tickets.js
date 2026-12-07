@@ -9,6 +9,7 @@ const {
   idParamSchema,
   createTicketSchema,
   updateTicketSchema,
+  batchDeleteTicketsSchema,
 } = require("../validators/ticketSchemas");
 
 const router = express.Router();
@@ -24,6 +25,7 @@ router.use(requireAuth);
 router.get("/", ticketsController.getTickets);
 router.get("/:id", validate(idParamSchema), ticketsController.getTicketById);
 router.post("/", writeLimiter, validate(createTicketSchema), ticketsController.createTicket);
+router.post("/batch-delete", writeLimiter, validate(batchDeleteTicketsSchema), ticketsController.batchDeleteTickets);
 router.patch("/:id", writeLimiter, validate(updateTicketSchema), ticketsController.updateTicket);
 router.delete("/:id", writeLimiter, validate(idParamSchema), ticketsController.deleteTicket);
 

@@ -21,6 +21,7 @@ import {
   Input,
   Spinner,
   ViewState,
+  useAlertDialog,
 } from '../components/ui';
 import { FormsSkeleton } from '../components/skeletons';
 import { friendlyError } from '../lib/error-message';
@@ -37,6 +38,7 @@ const formUrl = (form) => form.url || buildFormUrl(form.publicId);
 
 const Forms = () => {
   const { getToken, orgId, orgRole, isLoaded } = useAuth();
+  const confirm = useAlertDialog();
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -142,7 +144,13 @@ const Forms = () => {
   };
 
   const handleDelete = async (form) => {
-    if (!window.confirm(`Delete "${form.name}"? Its public link will stop working.`)) return;
+    const confirmed = await confirm({
+      title: `Delete "${form.name}"?`,
+      description: 'Its public link will stop working.',
+      confirmLabel: 'Delete form',
+      confirmVariant: 'destructive',
+    });
+    if (!confirmed) return;
     setBusyId(form.id);
     try {
       const token = await getToken();

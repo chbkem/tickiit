@@ -103,8 +103,20 @@ const updateTicketSchema = z.object({
     }),
 });
 
+const batchDeleteTicketsSchema = z.object({
+  body: z
+    .object({
+      ids: z
+        .array(z.string().uuid({ message: "Each id must be a valid UUID." }))
+        .min(1, "At least one ticket id is required.")
+        .max(100, "Cannot delete more than 100 tickets at once."),
+    })
+    .strict(),
+});
+
 module.exports = {
   idParamSchema,
   createTicketSchema,
   updateTicketSchema,
+  batchDeleteTicketsSchema,
 };

@@ -8,6 +8,7 @@ export { default as Label } from './label';
 export { default as Checkbox } from './checkbox';
 export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './card';
 export { default as Modal } from './modal';
+export { default as AlertDialog, AlertDialogProvider, useAlertDialog } from './alert-dialog';
 export { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from './table';
 export { default as Spinner } from './spinner';
 export { default as EmptyState } from './empty-state';

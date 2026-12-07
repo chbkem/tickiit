@@ -9,7 +9,7 @@ import { updateTicket } from '../../actions/update-ticket';
 import { deleteTicket } from '../../actions/delete-ticket';
 import { formatTicketDate } from '../../lib/format-date';
 import { friendlyError } from '../../lib/error-message';
-import { EmptyState, Tabs, TabsList, TabsTrigger, TabsContent } from '../ui';
+import { EmptyState, Tabs, TabsList, TabsTrigger, TabsContent, useAlertDialog } from '../ui';
 import { usePersonResolver } from '../../lib/person-name';
 import Header from './ticket-details/header';
 import MetadataChips from './ticket-details/metadata';
@@ -19,6 +19,7 @@ import CommentsSection from './ticket-details/comments';
 const TicketDetails = ({ ticket, onTicketUpdated, onTicketDeleted, onClose }) => {
   const { getToken, userId, orgId, orgRole } = useAuth();
   const { resolvePerson, orgMembers } = usePersonResolver();
+  const confirm = useAlertDialog();
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentBody, setCommentBody] = useState('');
@@ -170,9 +171,13 @@ const TicketDetails = ({ ticket, onTicketUpdated, onTicketDeleted, onClose }) =>
 
   const handleRevokeLinks = async () => {
     if (!ticket) return;
-    const confirmed = window.confirm(
-      'Revoke all customer access links for this ticket? Anyone holding an old link will lose access immediately.'
-    );
+    const confirmed = await confirm({
+      title: 'Revoke customer links?',
+      description:
+        'Anyone holding an old link will lose access immediately.',
+      confirmLabel: 'Revoke links',
+      confirmVariant: 'destructive',
+    });
     if (!confirmed) return;
     setIsRevokingLinks(true);
     try {
@@ -193,7 +198,12 @@ const TicketDetails = ({ ticket, onTicketUpdated, onTicketDeleted, onClose }) =>
 
   const handleDeleteTicket = async () => {
     if (!ticket) return;
-    const confirmed = window.confirm('Are you sure you want to delete this ticket? This action cannot be undone.');
+    const confirmed = await confirm({
+      title: 'Delete this ticket?',
+      description: 'This action cannot be undone.',
+      confirmLabel: 'Delete ticket',
+      confirmVariant: 'destructive',
+    });
     if (!confirmed) return;
     setIsDeletingTicket(true);
     try {
@@ -286,6 +296,7 @@ const TicketDetails = ({ ticket, onTicketUpdated, onTicketDeleted, onClose }) =>
                 revoking={isRevokingLinks}
                 resolvePerson={resolvePerson}
                 userId={userId}
+                customerName={ticket.requesterName}
                 description={ticket.description}
                 descriptionAuthorId={ticket.requesterId ?? ticket.createdBy ?? ticket.requester}
                 descriptionCreatedAt={ticket.createdAt}

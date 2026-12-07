@@ -17,16 +17,24 @@ const CommentsSection = ({
   descriptionCreatedAt,
   visibility,
   onVisibilityChange,
+  customerName,
   canRevoke = false,
   onRevokeLinks,
   revoking = false,
 }) => {
+  const isCustomerAuthor = (authorId) =>
+    String(authorId || '').startsWith('customer:');
+
   const getAuthor = (authorId) => {
+    if (isCustomerAuthor(authorId)) return customerName || 'Customer';
     const resolved = resolvePerson(authorId) || authorId?.id || 'Unknown';
     return authorId === userId ? 'Me' : resolved;
   };
 
-  const avatarName = (authorId) => resolvePerson(authorId) || authorId?.id || 'Unknown';
+  const avatarName = (authorId) => {
+    if (isCustomerAuthor(authorId)) return customerName || 'Customer';
+    return resolvePerson(authorId) || authorId?.id || 'Unknown';
+  };
 
   const hasDescription = Boolean(description && String(description).trim());
   const totalCount = comments.length + (hasDescription ? 1 : 0);
@@ -74,11 +82,14 @@ const CommentsSection = ({
       <ul className="mt-5 space-y-4">
         {hasDescription && (
           <li key="ticket-description" className="flex gap-3">
-            <Avatar name={avatarName(descriptionAuthorId)} className="h-8 w-8 text-xs" />
+            <Avatar
+              name={customerName || avatarName(descriptionAuthorId)}
+              className="h-8 w-8 text-xs"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span className="text-sm font-medium text-foreground">
-                  {getAuthor(descriptionAuthorId)}
+                  {customerName || getAuthor(descriptionAuthorId)}
                 </span>
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <LuCalendar className="h-3 w-3 shrink-0" />

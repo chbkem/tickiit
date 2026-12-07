@@ -1,7 +1,12 @@
-// Set REACT_APP_API_BASE_URL to point the client at a deployed API. When it is
-// unset (local dev), fall back to the server directory's port (see server/.env).
+// Set REACT_APP_API_BASE_URL to point the client at a deployed API.
+// In development, fall back to the local server (see server/.env).
+// In production builds, default to same-origin requests so deployed apps don't
+// call localhost unless an explicit API base URL is configured.
+const DEFAULT_API_BASE_URL =
+  process.env.NODE_ENV === 'development' ? 'http://localhost:5000' : '';
+
 export const API_BASE_URL = (
-  process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000'
+  process.env.REACT_APP_API_BASE_URL || DEFAULT_API_BASE_URL
 ).replace(/\/+$/, '');
 
 const CONFIGURED_PUBLIC_URL = (process.env.REACT_APP_PUBLIC_URL || '').replace(/\/+$/, '');

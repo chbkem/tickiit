@@ -94,7 +94,7 @@ This starts the client on http://localhost:3000 and the server on http://localho
 | `REACT_APP_CLERK_PUBLISHABLE_KEY` | ✅ | Clerk publishable key (client) |
 | `REACT_APP_PUBLIC_URL` | | Origin customers use to open a public form (client). Defaults to `window.location.origin` |
 | `APP_PUBLIC_URL` | | Same public origin on the server; used to return absolute share links from `POST /api/forms` |
-| `REACT_APP_API_BASE_URL` | | Backend origin the client calls. Defaults to `http://localhost:5000` in dev; set it to your deployed API origin for production builds (inlined by CRA at build time) |
+| `REACT_APP_API_BASE_URL` | | Backend origin the client calls. Defaults to `http://localhost:5000` in dev; production builds default to same-origin (`/api/...`) unless set. Set it when the API is on a different origin (inlined by CRA at build time) |
 | `PORT` | | API port, defaults to `5000` |
 | `NODE_ENV` | | `development` or `production` |
 | `CORS_ORIGINS` | | Comma-separated frontend origins; defaults to `http://localhost:3000,http://127.0.0.1:3000` |
