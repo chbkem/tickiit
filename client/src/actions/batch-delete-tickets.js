@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL } from '../lib/constants';
+import { API_BASE_URL } from "../lib/constants";
 
 export async function batchDeleteTickets(ids, token) {
   if (!Array.isArray(ids) || ids.length === 0) {
